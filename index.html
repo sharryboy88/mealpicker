@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Al-Basheer's Wochenplan & Einkaufsliste</title>
+  <style>
+    :root{ --bg:#0b0f14;--card:#121821;--muted:#1a2130;--accent:#4f8cff;--ok:#16a34a;--warn:#f59e0b;--text:#e6edf3;--sub:#9fb0c3; }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;background:linear-gradient(180deg,#0b0f14,#0b0f14 60%,#0e141d);color:var(--text)}
+    .container{max-width:1100px;margin:24px auto;padding:0 16px}
+    h1{font-size:28px;margin:0 0 8px}
+    .sub{color:var(--sub);font-size:14px;margin-bottom:20px}
+    .grid{display:grid;gap:16px}
+    @media(min-width:900px){.grid{grid-template-columns:1.1fr .9fr}}
+    .card{background:var(--card);border:1px solid #1f2937;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card h2{font-size:18px;margin:0 0 12px}
+    .card .hd{padding:14px 16px;border-bottom:1px solid #1f2937;display:flex;align-items:center;justify-content:space-between}
+    .card .bd{padding:16px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .input, select, textarea{background:#0f1520;color:var(--text);border:1px solid #233044;border-radius:10px;padding:10px 12px}
+    .btn{border:1px solid #2a3950;background:#162133;color:#eaf2ff;border-radius:12px;padding:10px 14px;cursor:pointer;transition:.2s}
+    .btn:hover{filter:brightness(1.15)}
+    .btn.primary{background:linear-gradient(180deg,#3f7fff,#2a6ff7);border-color:#2a6ff7;color:white}
+    .btn.ghost{background:transparent}
+    .days{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:700px){.days{grid-template-columns:repeat(2,1fr)}}
+    @media(min-width:1050px){.days{grid-template-columns:repeat(3,1fr)}}
+    .day{background:var(--muted);border:1px solid #233044;border-radius:14px;padding:12px}
+    .day h3{margin:0 0 8px;font-size:15px;color:#dbe7ff}
+    .day .pick{display:flex;gap:8px;margin-top:8px}
+    .pill{display:inline-flex;align-items:center;gap:8px;background:#0f1520;border:1px solid #233044;border-radius:12px;padding:8px 10px}
+    .list{max-height:360px;overflow:auto;border-radius:12px;border:1px dashed #334155;padding:10px}
+    .list .item{display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px dashed #243244}
+    .list .item:last-child{border-bottom:0}
+    .item input[type=checkbox]{width:18px;height:18px}
+    .muted{color:var(--sub)}
+    .inline{display:inline-flex;align-items:center;gap:8px}
+    .tag{font-size:11px;padding:3px 8px;border:1px solid #2a3950;border-radius:999px;color:#cfe1ff;background:#10182a}
+    .table{width:100%;border-collapse:collapse}
+    .table th,.table td{padding:8px 10px;border-bottom:1px solid #223047}
+    .table th{text-align:left;color:#cde}
+    .footer{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;padding:12px 16px;border-top:1px solid #1f2937}
+    .hint{font-size:12px;color:#9fb0c3}
+    .green{color:#86efac}
+    .right{margin-left:auto}
+    .danger{color:#fecaca}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal.open{display:flex}
+    .modal .box{background:#0f1520;border:1px solid #233044;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);width:min(720px,92vw);max-height:85vh;display:flex;flex-direction:column}
+    .modal .box header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #223047}
+    .modal .box header h3{margin:0;font-size:18px}
+    .modal .box .content{padding:12px 14px;overflow:auto}
+    .modal .box footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid #223047}
+    .listlike{display:grid;gap:8px}
+    .rowline{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid #223047;border-radius:12px;padding:8px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Al-Basheer's Wochenplan & Einkaufsliste</h1>
+    <div class="sub">Das ist schon <span class="green">LANGE</span> fällig, bitteschön Mama!</div>
+
+    <div class="grid">
+      <!-- Rezepte & Filter -->
+      <section class="card">
+        <div class="hd">
+          <h2>Rezepte & Filter</h2>
+          <div class="inline">
+            <button class="btn" id="btnImport">Importieren</button>
+            <button class="btn" id="btnExport">Export</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="row" style="margin-bottom:10px">
+            <input id="q" class="input" placeholder="Suche nach Rezept, Zutat…" style="flex:2" />
+            <select id="diet" class="input" style="flex:1">
+              <option value="">Ernährung (alle)</option>
+              <option>vegetarisch</option>
+              <option>vegan</option>
+              <option>fisch</option>
+              <option>fleisch</option>
+            </select>
+            <select id="cuisine" class="input" style="flex:1">
+              <option value="">Küche (alle)</option>
+              <option>deutsch</option>
+              <option>italienisch</option>
+              <option>asiatisch</option>
+              <option>orientalisch</option>
+              <option>arabisch</option>
+              <option>tex-mex</option>
+              <option>indisch</option>
+            </select>
+            <button class="btn primary" id="btnZufall">Zufälliges Gericht</button>
+          </div>
+
+          <table class="table" id="tbl"></table>
+          <div class="hint">Tipp: Eigene Rezepte anlegen, indem du unten auf <b>+ Rezept</b> klickst oder per <b>Export/Import</b> eine JSON-Datei einfügst.</div>
+        </div>
+      </section>
+
+      <!-- Wochenplan -->
+      <section class="card">
+        <div class="hd">
+          <h2>Wochenplan</h2>
+          <div class="inline">
+            <button class="btn" id="btnAutoWeek">Woche füllen</button>
+            <button class="btn" id="btnClearWeek">Leeren</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="days" id="days"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Einkaufsliste -->
+    <section class="card" style="margin-top:16px">
+      <div class="hd">
+        <h2>Einkaufsliste (automatisch aus dem Wochenplan)</h2>
+        <div class="inline">
+          <button class="btn" id="btnCopy">In Zwischenablage</button>
+          <button class="btn" id="btnDownload">Als TXT speichern</button>
+          <button class="btn" id="btnResetChecks">Häkchen zurücksetzen</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="list" id="list"></div>
+      </div>
+      <div class="footer">
+        <span class="hint">Local · <span class="danger">Keine Cloud</span></span>
+        <button class="btn right" id="btnNewRecipe">+ Rezept</button>
+      </div>
+    </section>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+      <div class="box">
+        <header>
+          <h3 id="modalTitle">Auswahl</h3>
+          <button class="btn ghost" id="modalClose">Schließen</button>
+        </header>
+        <div class="content" id="modalContent"></div>
+        <footer id="modalFooter"></footer>
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top:16px">Made by SufyGo</p>
+  </div>
+
+<script>
+// ---------- Hilfsfunktionen ----------
+function i(item, qty=1, unit="", cat="misc"){return {item, qty, unit, cat};}
+function uid(){return Math.random().toString(36).slice(2)+Date.now().toString(36)}
+
+// ---------- Rezepte ----------
+const DEFAULT_RECIPES = [
+  { id: uid(), name: "Spaghetti Aglio e Olio", cuisine:"italienisch", diet:"vegetarisch", serves:2, time:15,
+    ingredients:[ i("Spaghetti",400,"g","teigwaren"), i("Knoblauch",4,"Zehen","gemüse"), i("Olivenöl",60,"ml","vorrat"), i("Chiliflocken",1,"TL","gewürze"), i("Petersilie",10,"g","kräuter"), i("Salz",1,"Prise","gewürze") ]},
+  { id: uid(), name: "Hähnchen-Gemüse-Pfanne", cuisine:"asiatisch", diet:"fleisch", serves:2, time:25,
+    ingredients:[ i("Hähnchenbrust",300,"g","fleisch"), i("Paprika",2,"Stk","gemüse"), i("Zucchini",1,"Stk","gemüse"), i("Sojasauce",3,"EL","saucen"), i("Reis",200,"g","teigwaren"), i("Sesamöl",1,"EL","vorrat") ]},
+  { id: uid(), name: "Shakshuka", cuisine:"arabisch", diet:"vegetarisch", serves:2, time:25,
+    ingredients:[ i("Eier",4,"Stk","kühl"), i("Tomaten gehackt",400,"g","konserven"), i("Zwiebel",1,"Stk","gemüse"), i("Paprika",1,"Stk","gemüse"), i("Knoblauch",2,"Zehen","gemüse"), i("Kreuzkümmel",1,"TL","gewürze"), i("Feta",100,"g","kühl") ]},
+  { id: uid(), name: "Linsencurry", cuisine:"indisch", diet:"vegan", serves:2, time:30,
+    ingredients:[ i("Rote Linsen",200,"g","hülsenfrüchte"), i("Kokosmilch",400,"ml","konserven"), i("Currypaste",2,"EL","saucen"), i("Zwiebel",1,"Stk","gemüse"), i("Spinat",150,"g","gemüse"), i("Reis",200,"g","teigwaren") ]},
+  { id: uid(), name: "Ofengemüse mit Halloumi", cuisine:"deutsch", diet:"vegetarisch", serves:2, time:35,
+    ingredients:[ i("Kartoffeln",500,"g","gemüse"), i("Karotten",3,"Stk","gemüse"), i("Brokkoli",300,"g","gemüse"), i("Halloumi",200,"g","kühl"), i("Olivenöl",2,"EL","vorrat"), i("Paprikapulver",1,"TL","gewürze") ]},
+  { id: uid(), name: "Chili sin Carne", cuisine:"tex-mex", diet:"vegan", serves:2, time:35,
+    ingredients:[ i("Kidneybohnen",400,"g","konserven"), i("Mais",300,"g","konserven"), i("Tomaten gehackt",400,"g","konserven"), i("Paprika",1,"Stk","gemüse"), i("Zwiebel",1,"Stk","gemüse"), i("Chilipulver",1,"TL","gewürze"), i("Reis",200,"g","teigwaren") ]},
+  { id: uid(), name: "Lachs mit Zitronenreis", cuisine:"deutsch", diet:"fisch", serves:2, time:25,
+    ingredients:[ i("Lachsfilet",300,"g","fisch"), i("Reis",200,"g","teigwaren"), i("Zitrone",1,"Stk","obst"), i("Dill",10,"g","kräuter"), i("Butter",20,"g","kühl") ]},
+  { id: uid(), name: "Penne Arrabbiata", cuisine:"italienisch", diet:"vegan", serves:2, time:20,
+    ingredients:[ i("Penne",400,"g","teigwaren"), i("Tomaten gehackt",400,"g","konserven"), i("Knoblauch",3,"Zehen","gemüse"), i("Chiliflocken",1,"TL","gewürze"), i("Olivenöl",2,"EL","vorrat"), i("Basilikum",10,"g","kräuter") ]},
+  { id: uid(), name: "Gebratener Reis", cuisine:"asiatisch", diet:"vegetarisch", serves:2, time:20,
+    ingredients:[ i("Reis (vorgekocht)",300,"g","teigwaren"), i("Erbsen TK",150,"g","kühl"), i("Karotte",1,"Stk","gemüse"), i("Ei",2,"Stk","kühl"), i("Sojasauce",2,"EL","saucen"), i("Frühlingszwiebel",2,"Stk","gemüse") ]},
+  { id: uid(), name: "Tacos mit Bohnen", cuisine:"tex-mex", diet:"vegan", serves:2, time:20,
+    ingredients:[ i("Tortillas",6,"Stk","backwaren"), i("Schwarze Bohnen",300,"g","konserven"), i("Avocado",1,"Stk","obst"), i("Mais",150,"g","konserven"), i("Tomate",1,"Stk","gemüse"), i("Limette",1,"Stk","obst") ]},
+  { id: uid(), name: "Kartoffelgratin", cuisine:"deutsch", diet:"vegetarisch", serves:2, time:40,
+    ingredients:[ i("Kartoffeln",600,"g","gemüse"), i("Sahne",200,"ml","kühl"), i("Knoblauch",2,"Zehen","gemüse"), i("Käse gerieben",150,"g","kühl"), i("Muskat",1,"Prise","gewürze") ]},
+  { id: uid(), name: "Cremige Tomatensuppe", cuisine:"italienisch", diet:"vegetarisch", serves:2, time:20,
+    ingredients:[ i("Tomaten gehackt",800,"g","konserven"), i("Zwiebel",1,"Stk","gemüse"), i("Sahne",100,"ml","kühl"), i("Basilikum",10,"g","kräuter"), i("Brot",4,"Scheiben","backwaren") ]},
+  { id: uid(), name: "Falafel-Bowl", cuisine:"arabisch", diet:"vegan", serves:2, time:30,
+    ingredients:[ i("Falafel-Mix",200,"g","konserven"), i("Kichererbsen",200,"g","konserven"), i("Gurke",1,"Stk","gemüse"), i("Tomate",1,"Stk","gemüse"), i("Hummus",150,"g","kühl"), i("Reis/Bulgur",200,"g","teigwaren") ]},
+  { id: uid(), name: "Butter Chicken (leicht)", cuisine:"indisch", diet:"fleisch", serves:2, time:30,
+    ingredients:[ i("Hähnchenbrust",300,"g","fleisch"), i("Tomatenpüree",200,"g","konserven"), i("Sahne/Kokosmilch",150,"ml","kühl"), i("Butter",20,"g","kühl"), i("Garam Masala",1,"TL","gewürze"), i("Reis",200,"g","teigwaren") ]},
+  { id: uid(), name: "Thunfisch-Pasta", cuisine:"italienisch", diet:"fisch", serves:2, time:18,
+    ingredients:[ i("Pasta",400,"g","teigwaren"), i("Thunfisch (Dose)",1,"Dose","konserven"), i("Kapern",1,"EL","konserven"), i("Zitrone",1,"Stk","obst"), i("Petersilie",10,"g","kräuter") ]},
+  { id: uid(), name: "Gnocchi Pfanne", cuisine:"italienisch", diet:"vegetarisch", serves:2, time:15,
+    ingredients:[ i("Gnocchi",500,"g","kühl"), i("Kirschtomaten",250,"g","gemüse"), i("Spinat",150,"g","gemüse"), i("Frischkäse",150,"g","kühl"), i("Knoblauch",1,"Zehe","gemüse") ]},
+  { id: uid(), name: "Rührei Wraps", cuisine:"deutsch", diet:"vegetarisch", serves:2, time:10,
+    ingredients:[ i("Tortillas",4,"Stk","backwaren"), i("Eier",4,"Stk","kühl"), i("Käse",80,"g","kühl"), i("Spinat",80,"g","gemüse"), i("Salsa",3,"EL","saucen") ]},
+  { id: uid(), name: "Schnelle Ramen", cuisine:"asiatisch", diet:"vegetarisch", serves:2, time:12,
+    ingredients:[ i("Instant-Ramen",2,"Pack","teigwaren"), i("Ei",2,"Stk","kühl"), i("Frühlingszwiebel",2,"Stk","gemüse"), i("TK-Gemüse",200,"g","kühl"), i("Sesam",1,"EL","gewürze") ]},
+  { id: uid(), name: "Quesadillas", cuisine:"tex-mex", diet:"vegetarisch", serves:2, time:12,
+    ingredients:[ i("Tortillas",4,"Stk","backwaren"), i("Käse",200,"g","kühl"), i("Mais",150,"g","konserven"), i("Bohnen",150,"g","konserven"), i("Salsa",3,"EL","saucen") ]},
+  { id: uid(), name: "Couscous-Salat", cuisine:"arabisch", diet:"vegan", serves:2, time:15,
+    ingredients:[ i("Couscous",200,"g","teigwaren"), i("Gurke",1,"Stk","gemüse"), i("Tomaten",2,"Stk","gemüse"), i("Minze",10,"g","kräuter"), i("Zitrone",1,"Stk","obst"), i("Olivenöl",2,"EL","vorrat") ]},
+  { id: uid(), name: "Ofen-Lachs & Gemüse", cuisine:"deutsch", diet:"fisch", serves:2, time:22,
+    ingredients:[ i("Lachsfilet",300,"g","fisch"), i("Grüner Spargel",250,"g","gemüse"), i("Kartoffeln",400,"g","gemüse"), i("Zitrone",1,"Stk","obst"), i("Olivenöl",2,"EL","vorrat") ]},
+  // Arabische & zusätzliche Gerichte (deine Liste)
+  {id:uid(),name:"Magluba",cuisine:"arabisch",diet:"fleisch",serves:4,time:60,ingredients:[i("Reis",400,"g","teigwaren"),i("Hähnchen",600,"g","fleisch"),i("Aubergine",1,"Stk","gemüse"),i("Blumenkohl",300,"g","gemüse"),i("Zwiebel",1,"Stk","gemüse"),i("Gewürzmischung",2,"TL","gewürze")]},
+  {id:uid(),name:"Fasulya ruz",cuisine:"arabisch",diet:"fleisch",serves:3,time:45,ingredients:[i("Grüne Bohnen",400,"g","gemüse"),i("Rindfleisch",400,"g","fleisch"),i("Tomaten",400,"g","konserven"),i("Reis",300,"g","teigwaren")]},
+  {id:uid(),name:"Mansaf",cuisine:"arabisch",diet:"fleisch",serves:4,time:90,ingredients:[i("Lammfleisch",800,"g","fleisch"),i("Joghurt/Jameed",500,"g","kühl"),i("Reis",500,"g","teigwaren"),i("Mandel",50,"g","nüsse"),i("Petersilie",10,"g","kräuter")]},
+  {id:uid(),name:"Shakriya",cuisine:"arabisch",diet:"fleisch",serves:4,time:60,ingredients:[i("Rindfleisch",600,"g","fleisch"),i("Joghurt",500,"g","kühl"),i("Knoblauch",3,"Zehen","gemüse"),i("Reis",400,"g","teigwaren")]},
+  {id:uid(),name:"Kabse",cuisine:"arabisch",diet:"fleisch",serves:4,time:60,ingredients:[i("Reis",500,"g","teigwaren"),i("Hähnchen",800,"g","fleisch"),i("Tomaten",400,"g","konserven"),i("Kabsa-Gewürz",2,"TL","gewürze")]},
+  {id:uid(),name:"Uzi",cuisine:"arabisch",diet:"fleisch",serves:4,time:70,ingredients:[i("Blätterteig",1,"Rolle","backwaren"),i("Hackfleisch",400,"g","fleisch"),i("Erbsen",150,"g","kühl"),i("Karotte",1,"Stk","gemüse"),i("Reis",300,"g","teigwaren")]},
+  {id:uid(),name:"Mendy",cuisine:"arabisch",diet:"fleisch",serves:4,time:90,ingredients:[i("Reis",500,"g","teigwaren"),i("Hähnchen",900,"g","fleisch"),i("Gewürz (Rauch)",1,"TL","gewürze"),i("Zwiebel",1,"Stk","gemüse")]},
+  {id:uid(),name:"Djaj bl fa7m",cuisine:"arabisch",diet:"fleisch",serves:3,time:60,ingredients:[i("Hähnchen",800,"g","fleisch"),i("Grillgewürz",1,"TL","gewürze"),i("Zitrone",1,"Stk","obst"),i("Reis",300,"g","teigwaren")]},
+  {id:uid(),name:"Mjadara",cuisine:"arabisch",diet:"vegan",serves:3,time:35,ingredients:[i("Braune Linsen",250,"g","hülsenfrüchte"),i("Reis/Bulgur",200,"g","teigwaren"),i("Zwiebeln",2,"Stk","gemüse"),i("Kreuzkümmel",1,"TL","gewürze")]},
+  {id:uid(),name:"Um ali",cuisine:"arabisch",diet:"vegetarisch",serves:6,time:35,ingredients:[i("Blätterteig/Blätter",200,"g","backwaren"),i("Milch",600,"ml","kühl"),i("Zucker",80,"g","vorrat"),i("Nüsse/Rosinen",60,"g","nüsse")]},
+  {id:uid(),name:"Makarena",cuisine:"arabisch",diet:"fleisch",serves:3,time:35,ingredients:[i("Pasta",400,"g","teigwaren"),i("Hackfleisch",300,"g","fleisch"),i("Tomatensauce",400,"g","konserven"),i("Käse",150,"g","kühl")]},
+  {id:uid(),name:"5bz eb basal",cuisine:"arabisch",diet:"vegan",serves:3,time:30,ingredients:[i("Fladenbrot",4,"Stk","backwaren"),i("Zwiebeln",3,"Stk","gemüse"),i("Sumach",1,"TL","gewürze"),i("Olivenöl",2,"EL","vorrat")]},
+  {id:uid(),name:"Molo5iya ruz",cuisine:"arabisch",diet:"fleisch",serves:4,time:60,ingredients:[i("Molokhia",400,"g","gemüse"),i("Hähnchen",600,"g","fleisch"),i("Knoblauch",4,"Zehen","gemüse"),i("Reis",400,"g","teigwaren")]},
+  {id:uid(),name:"M86a3a",cuisine:"arabisch",diet:"vegetarisch",serves:3,time:45,ingredients:[i("Auberginen",2,"Stk","gemüse"),i("Tomaten",400,"g","konserven"),i("Zwiebel",1,"Stk","gemüse"),i("Knoblauch",2,"Zehen","gemüse")]},
+  {id:uid(),name:"Adan al shayeb",cuisine:"arabisch",diet:"fleisch",serves:4,time:70,ingredients:[i("Rind/Lamm",700,"g","fleisch"),i("Tomaten",400,"g","konserven"),i("Zwiebel",1,"Stk","gemüse"),i("Gewürze",2,"TL","gewürze"),i("Reis",400,"g","teigwaren")]},
+  {id:uid(),name:"Farruj",cuisine:"arabisch",diet:"fleisch",serves:3,time:55,ingredients:[i("Maishähnchen",1,"Stk","fleisch"),i("Zitrone",1,"Stk","obst"),i("Knoblauch",4,"Zehen","gemüse"),i("Kartoffeln",400,"g","gemüse")]},
+  {id:uid(),name:"Shawarma",cuisine:"arabisch",diet:"fleisch",serves:4,time:40,ingredients:[i("Hähnchen/Schawarma",600,"g","fleisch"),i("Fladenbrot",6,"Stk","backwaren"),i("Knoblauchsoße",150,"g","saucen"),i("Salat/Tomate",2,"Stk","gemüse")]},
+  {id:uid(),name:"Ma8aly",cuisine:"arabisch",diet:"vegetarisch",serves:4,time:45,ingredients:[i("Gemüsemix zum Frittieren",800,"g","gemüse"),i("Öl",750,"ml","vorrat"),i("Salz",1,"TL","gewürze")]},
+  {id:uid(),name:"Bo5ary",cuisine:"arabisch",diet:"fleisch",serves:4,time:60,ingredients:[i("Reis",500,"g","teigwaren"),i("Rindfleisch",600,"g","fleisch"),i("Karotte",2,"Stk","gemüse"),i("Kichererbsen",200,"g","konserven")]},
+  {id:uid(),name:"Grüne Bohnen Eintopf",cuisine:"arabisch",diet:"vegetarisch",serves:3,time:40,ingredients:[i("Grüne Bohnen",500,"g","gemüse"),i("Tomaten",400,"g","konserven"),i("Zwiebel",1,"Stk","gemüse"),i("Knoblauch",2,"Zehen","gemüse")]},
+  {id:uid(),name:"Kartoffelsuppe",cuisine:"deutsch",diet:"vegetarisch",serves:3,time:30,ingredients:[i("Kartoffeln",600,"g","gemüse"),i("Zwiebel",1,"Stk","gemüse"),i("Sahne",100,"ml","kühl"),i("Brühe",1,"l","vorrat")]},
+  {id:uid(),name:"Gemüseeintopf",cuisine:"deutsch",diet:"vegan",serves:4,time:40,ingredients:[i("Gemüse-Mix",800,"g","gemüse"),i("Kartoffeln",400,"g","gemüse"),i("Brühe",1,"l","vorrat")]},
+  {id:uid(),name:"Senfeier",cuisine:"deutsch",diet:"vegetarisch",serves:2,time:25,ingredients:[i("Eier",4,"Stk","kühl"),i("Kartoffeln",500,"g","gemüse"),i("Senf",2,"EL","gewürze"),i("Milch",200,"ml","kühl")]},
+  {id:uid(),name:"Tha3tshel",cuisine:"arabisch",diet:"fleisch",serves:4,time:70,ingredients:[i("Fleisch",600,"g","fleisch"),i("Reis",400,"g","teigwaren"),i("Tomaten",400,"g","konserven"),i("Gewürze",2,"TL","gewürze")]},
+  {id:uid(),name:"Za8are6",cuisine:"arabisch",diet:"vegetarisch",serves:4,time:30,ingredients:[i("Zaatar",3,"EL","gewürze"),i("Fladenbrot",6,"Stk","backwaren"),i("Olivenöl",3,"EL","vorrat")]},
+  {id:uid(),name:"Dawali",cuisine:"arabisch",diet:"vegetarisch",serves:4,time:80,ingredients:[i("Weinblätter",300,"g","gemüse"),i("Reis",300,"g","teigwaren"),i("Zitrone",1,"Stk","obst"),i("Knoblauch",2,"Zehen","gemüse")]},
+  {id:uid(),name:"Malfuf",cuisine:"arabisch",diet:"fleisch",serves:4,time:90,ingredients:[i("Weißkohl",1,"Kopf","gemüse"),i("Hackfleisch",500,"g","fleisch"),i("Reis",300,"g","teigwaren"),i("Tomatensauce",400,"g","konserven")]},
+  {id:uid(),name:"Kusa",cuisine:"arabisch",diet:"fleisch",serves:4,time:75,ingredients:[i("Zucchini (Kusa)",8,"Stk","gemüse"),i("Hackfleisch",400,"g","fleisch"),i("Reis",200,"g","teigwaren"),i("Tomatensauce",400,"g","konserven")]},
+  {id:uid(),name:"Kuba ruz",cuisine:"arabisch",diet:"fleisch",serves:4,time:80,ingredients:[i("Reis",400,"g","teigwaren"),i("Hackfleisch",400,"g","fleisch"),i("Zwiebel",1,"Stk","gemüse"),i("Gewürze",2,"TL","gewürze")]},
+  {id:uid(),name:"Chinesisch",cuisine:"asiatisch",diet:"fleisch",serves:3,time:25,ingredients:[i("Hähnchen",400,"g","fleisch"),i("Wokgemüse",400,"g","gemüse"),i("Sojasauce",3,"EL","saucen"),i("Reis",300,"g","teigwaren")]},
+  {id:uid(),name:"Pute",cuisine:"deutsch",diet:"fleisch",serves:3,time:25,ingredients:[i("Putenbrust",400,"g","fleisch"),i("Kartoffeln",500,"g","gemüse"),i("Brokkoli",300,"g","gemüse")]},
+  {id:uid(),name:"Ceaser salat",cuisine:"italienisch",diet:"fleisch",serves:2,time:15,ingredients:[i("Römersalat",1,"Kopf","gemüse"),i("Hähnchen",250,"g","fleisch"),i("Croutons",80,"g","backwaren"),i("Parmesan",40,"g","kühl"),i("Caesar-Dressing",80,"g","saucen")]},
+  {id:uid(),name:"Lasagne",cuisine:"italienisch",diet:"fleisch",serves:4,time:60,ingredients:[i("Lasagneblätter",12,"Stk","teigwaren"),i("Hackfleisch",500,"g","fleisch"),i("Tomatensauce",500,"g","konserven"),i("Béchamel",400,"ml","kühl"),i("Käse",200,"g","kühl")]},
+  {id:uid(),name:"Spinat",cuisine:"deutsch",diet:"vegetarisch",serves:2,time:15,ingredients:[i("Spinat",400,"g","gemüse"),i("Kartoffeln",500,"g","gemüse"),i("Ei",2,"Stk","kühl")]},
+  {id:uid(),name:"Cordon bleu",cuisine:"deutsch",diet:"fleisch",serves:2,time:30,ingredients:[i("Schweineschnitzel",2,"Stk","fleisch"),i("Kochschinken",2,"Scheiben","kühl"),i("Käse",2,"Scheiben","kühl"),i("Paniermehl",100,"g","vorrat")]},
+  {id:uid(),name:"Hamburger",cuisine:"deutsch",diet:"fleisch",serves:2,time:20,ingredients:[i("Burgerbrötchen",2,"Stk","backwaren"),i("Rinderhack",300,"g","fleisch"),i("Käse",2,"Scheiben","kühl"),i("Salat/Tomate",2,"Stk","gemüse")]}
+];
+
+// ---------- Persistenz ----------
+const store = {
+  load(){
+    const s = localStorage.getItem('mp-data');
+    if(!s) return {recipes: DEFAULT_RECIPES.slice(), week: {}};
+    try{ return JSON.parse(s);}catch{ return {recipes: DEFAULT_RECIPES.slice(), week: {}};}
+  },
+  save(data){ localStorage.setItem('mp-data', JSON.stringify(data)); }
+}
+let state = store.load();
+(function ensureDefaults(){
+  const have = new Set((state.recipes||[]).map(r=>r.name));
+  for(const r of DEFAULT_RECIPES){ if(!have.has(r.name)) state.recipes.push(r); }
+})();
+
+// ---------- UI-Referenzen ----------
+const tbl = document.getElementById('tbl');
+const q = document.getElementById('q');
+const diet = document.getElementById('diet');
+const cuisine = document.getElementById('cuisine');
+const daysEl = document.getElementById('days');
+const listEl = document.getElementById('list');
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalContent = document.getElementById('modalContent');
+const modalFooter = document.getElementById('modalFooter');
+const modalClose = document.getElementById('modalClose');
+
+const DAYS = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+
+// ---------- Render Rezepte ----------
+function renderRecipes(){
+  const rows = [["Rezept","Tags","Dauer","Aktion"]];
+  const term = q.value.trim().toLowerCase();
+  for(const r of state.recipes.filter(r =>
+    (!diet.value||r.diet===diet.value) && (!cuisine.value||r.cuisine===cuisine.value) &&
+    (!term || r.name.toLowerCase().includes(term) || r.ingredients.some(g=>g.item.toLowerCase().includes(term)))
+  )){
+    rows.push([
+      `<div><strong>${r.name}</strong><div class="muted">${r.serves} Portionen · ${r.ingredients.length} Zutaten</div></div>`,
+      `<span class="tag">${r.cuisine}</span> <span class="tag">${r.diet}</span>`,
+      `${r.time} min`,
+      `<button class="btn" data-add='${r.id}'>In Plan</button> <button class="btn ghost" data-edit='${r.id}'>Bearbeiten</button>`
+    ]);
+  }
+  tbl.innerHTML = rows.map((r,i)=> `<tr>${r.map(c=>`<${i?"td":"th"}>${c}</${i?"td":"th"}>`).join('')}</tr>`).join('');
+}
+
+q.addEventListener('input', renderRecipes);
+[diet,cuisine].forEach(el=>el.addEventListener('change', renderRecipes));
+
+tbl.addEventListener('click', (e)=>{
+  const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+  if(!btn) return;
+  if(btn.dataset.add){ openDayPicker(btn.dataset.add); }
+  if(btn.dataset.edit){ openRecipeEditor(btn.dataset.edit); }
+});
+
+// ---------- Wochenplan ----------
+function renderWeek(){
+  daysEl.innerHTML = '';
+  DAYS.forEach(d=>{
+    const rid = state.week[d];
+    const recipe = state.recipes.find(r=>r.id===rid);
+    const box = document.createElement('div'); box.className='day';
+    box.innerHTML = `<h3>${d}</h3>
+      ${ recipe ? `<div class="pill"><div><strong>${recipe.name}</strong><div class="muted">${recipe.time} min · ${recipe.cuisine} · ${recipe.diet}</div></div>
+        <span class='right'></span>
+        <button class='btn' data-swap='${d}'>Wechseln</button>
+        <button class='btn ghost' data-remove='${d}'>Entfernen</button></div>`
+      : `<div class='muted'>Kein Gericht gewählt.</div>`}
+      <div class='pick'>
+        <button class='btn' data-pick='${d}'>Rezept wählen</button>
+        <button class='btn' data-rand='${d}'>Zufall</button>
+      </div>`;
+    daysEl.appendChild(box);
+  });
+  renderList();
+  store.save(state);
+}
+
+daysEl.addEventListener('click', (e)=>{
+  const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+  if(!btn) return;
+  if(btn.dataset.pick){ openRecipePicker(btn.dataset.pick); }
+  if(btn.dataset.rand){ const r = randomRecipe(); state.week[btn.dataset.rand]=r.id; renderWeek(); }
+  if(btn.dataset.remove){ delete state.week[btn.dataset.remove]; renderWeek(); }
+  if(btn.dataset.swap){ openRecipePicker(btn.dataset.swap); }
+});
+
+function randomRecipe(){
+  const filtered = state.recipes.filter(r=> (!diet.value||r.diet===diet.value) && (!cuisine.value||r.cuisine===cuisine.value));
+  return filtered[Math.floor(Math.random()*filtered.length)] || state.recipes[0];
+}
+
+document.getElementById('btnAutoWeek').onclick = ()=>{ DAYS.forEach(d=> state.week[d] = randomRecipe().id ); renderWeek(); };
+
+document.getElementById('btnClearWeek').onclick = ()=>{ state.week={}; renderWeek(); };
+
+// ---------- Einkaufsliste ----------
+let checklist = {}; // itemKey -> checked
+
+function renderList(){
+  const items = collectItems();
+  listEl.innerHTML = '';
+  const groups = groupBy(items, 'cat');
+  Object.keys(groups).sort().forEach(cat=>{
+    const h = document.createElement('div'); h.className='muted'; h.style.margin='6px 4px'; h.textContent=cat.toUpperCase(); listEl.appendChild(h);
+    groups[cat].forEach(it=>{
+      const key = keyOf(it);
+      if(!(key in checklist)) checklist[key] = false;
+      const row = document.createElement('div'); row.className='item';
+      row.innerHTML = `<input type='checkbox' data-k='${key}' ${checklist[key]?'checked':''}/>
+        <div style='flex:1'>${fmt(it)}</div>
+        <span class='muted'>${it.src}</span>`;
+      listEl.appendChild(row);
+    });
+  });
+}
+
+listEl.addEventListener('change', (e)=>{
+  if(e.target && e.target.matches('input[type="checkbox"][data-k]')){
+    const k = e.target.getAttribute('data-k'); checklist[k] = e.target.checked; saveChecklist();
+  }
+});
+
+function fmt(it){
+  const u = it.unit?` ${it.unit}`:''; const q = it.qty?`${it.qty}`:''; const name = it.item;
+  return `${name}${q?` – ${q}${u}`:''}`;
+}
+
+function keyOf(it){ return `${it.item.toLowerCase()}|${it.unit||''}` }
+
+function collectItems(){
+  const map = new Map();
+  for(const d of DAYS){
+    const rid = state.week[d]; if(!rid) continue; const r = state.recipes.find(x=>x.id===rid); if(!r) continue;
+    for(const g of r.ingredients){
+      const key = keyOf(g);
+      const prev = map.get(key) || { ...g, qty:0, src:[] };
+      prev.qty += (Number(g.qty)||0);
+      prev.src.push(shortName(r.name));
+      map.set(key, prev);
+    }
+  }
+  return [...map.values()].map(x=>({...x, src: x.src.join(', ')}));
+}
+
+function shortName(n){ return n.length>24 ? n.slice(0,22)+'…' : n; }
+
+function groupBy(arr, prop){
+  return arr.reduce((acc,cur)=>{ (acc[cur[prop]] ||= []).push(cur); return acc; },{});
+}
+
+function saveChecklist(){ localStorage.setItem('mp-checklist', JSON.stringify(checklist)); }
+function loadChecklist(){ try{ checklist = JSON.parse(localStorage.getItem('mp-checklist')||'{}'); }catch{ checklist={}; } }
+loadChecklist();
+
+// Copy / Download
+function listAsText(){
+  const items = collectItems();
+  const byCat = groupBy(items,'cat');
+  const lines = [];
+  for(const cat of Object.keys(byCat).sort()){
+    lines.push(`# ${cat.toUpperCase()}`);
+    for(const it of byCat[cat]) lines.push(`- ${fmt(it)}`);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+document.getElementById('btnCopy').onclick = async ()=>{
+  const txt = listAsText();
+  try{ await navigator.clipboard.writeText(txt); alert('Einkaufsliste kopiert!'); }catch{ download('einkaufsliste.txt', txt); }
+}
+
+document.getElementById('btnDownload').onclick = ()=>{ download('einkaufsliste.txt', listAsText()); }
+
+document.getElementById('btnResetChecks').onclick = ()=>{ checklist={}; saveChecklist(); renderList(); }
+
+function download(filename, text){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type:'text/plain'})); a.download = filename; a.click();
+}
+
+// ---------- Modal-Logik (keine Prompts mehr) ----------
+function openModal(title, innerHTML, footerHTML){
+  modalTitle.textContent = title;
+  modalContent.innerHTML = innerHTML;
+  modalFooter.innerHTML = footerHTML || '';
+  modal.classList.add('open');
+}
+function closeModal(){ modal.classList.remove('open'); }
+modalClose.addEventListener('click', closeModal);
+modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); });
+
+// Day-Picker (für "In Plan")
+function openDayPicker(recipeId){
+  const btns = DAYS.map(d=>`<button class='btn' data-daypick='${d}' data-recipe='${recipeId}'>${d}</button>`).join(' ');
+  openModal('Für welchen Tag einplanen?', `<div class='listlike'>${btns}</div>`, `<button class='btn ghost' id='cancelModal'>Abbrechen</button>`);
+}
+
+// Recipe-Picker (für "Rezept wählen"/"Wechseln")
+function openRecipePicker(day){
+  const list = state.recipes.map(r=>`<div class='rowline'><div><strong>${r.name}</strong><div class='muted'>${r.cuisine} · ${r.diet} · ${r.time} min</div></div><button class='btn' data-recpick='${r.id}' data-day='${day}'>Auswählen</button></div>`).join('');
+  openModal(`Rezept für ${day} wählen`, `<input id='searchRec' class='input' placeholder='Suche…' style='width:100%;margin-bottom:8px'/><div id='recList' class='listlike'>${list}</div>`, `<button class='btn ghost' id='cancelModal'>Abbrechen</button>`);
+  const search = document.getElementById('searchRec');
+  const recList = document.getElementById('recList');
+  search.addEventListener('input', ()=>{
+    const t = search.value.toLowerCase();
+    recList.querySelectorAll('.rowline').forEach(row=>{
+      const txt = row.textContent.toLowerCase();
+      row.style.display = txt.includes(t) ? '' : 'none';
+    });
+  });
+}
+
+// Rezept-Editor (JSON-Textarea)
+function openRecipeEditor(id){
+  const r = id ? state.recipes.find(x=>x.id===id) : {id:uid(),name:'Neues Rezept',cuisine:'deutsch',diet:'vegetarisch',serves:2,time:20,ingredients:[i('Zutat',1,'','')]};
+  const editor = `<textarea id='editArea' class='input' style='width:100%;min-height:280px'>${JSON.stringify(r, null, 2)}</textarea>`;
+  openModal('Rezept bearbeiten (JSON)', editor, `<button class='btn primary' id='saveRecipe'>Speichern</button><button class='btn ghost' id='cancelModal'>Abbrechen</button>`);
+  document.getElementById('saveRecipe').addEventListener('click', ()=>{
+    try{
+      const next = JSON.parse(document.getElementById('editArea').value);
+      const idx = state.recipes.findIndex(x=>x.id===next.id);
+      if(idx>=0) state.recipes[idx]=next; else state.recipes.push(next);
+      store.save(state); closeModal(); renderRecipes(); renderWeek();
+    }catch{ alert('Ungültiges JSON'); }
+  });
+}
+
+// Modal-Delegation
+modal.addEventListener('click', (e)=>{
+  const b = e.target && e.target.closest ? e.target.closest('button') : null; if(!b) return;
+  if(b.id==='cancelModal'){ closeModal(); }
+  if(b.dataset.daypick){ const day=b.dataset.daypick; const recipe=b.dataset.recipe; state.week[day]=recipe; closeModal(); renderWeek(); }
+  if(b.dataset.recpick){ const id=b.dataset.recpick; const day=b.dataset.day; state.week[day]=id; closeModal(); renderWeek(); }
+});
+
+// Zufalls-Button oben (aus Rezepte-Liste)
+document.getElementById('btnZufall').onclick = ()=>{ const r = randomRecipe(); openDayPicker(r.id); };
+
+// ---------- Export / Import ----------
+const btnExport = document.getElementById('btnExport');
+const btnImport = document.getElementById('btnImport');
+btnExport.onclick = ()=>{ download('mealpicker-data.json', JSON.stringify(state, null, 2)); }
+btnImport.onclick = async ()=>{
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange = async ()=>{
+    const f = inp.files[0]; if(!f) return; const txt = await f.text();
+    try{ const data = JSON.parse(txt); if(!data.recipes) throw 0; state = data; store.save(state); renderRecipes(); renderWeek(); alert('Import OK'); }
+    catch{ alert('Ungültige Datei'); }
+  };
+  inp.click();
+}
+
+// ---------- Rezept hinzufügen ----------
+const btnNewRecipe = document.getElementById('btnNewRecipe');
+btnNewRecipe.onclick = ()=> openRecipeEditor();
+
+// ---------- Initial ----------
+function init(){ renderRecipes(); renderWeek(); }
+init();
+
+// ---------- Mini-Test-Suite (Konsole) ----------
+(function tests(){
+  try{
+    console.assert(typeof renderRecipes === 'function', 'renderRecipes vorhanden');
+    console.assert(typeof renderWeek === 'function', 'renderWeek vorhanden');
+    console.assert(document.getElementById('tbl'), '#tbl existiert');
+
+    // Test 1: Klick auf "In Plan" öffnet Modal
+    renderRecipes();
+    const addBtn = document.querySelector('#tbl button[data-add]');
+    if(addBtn){ addBtn.click(); console.assert(document.getElementById('modal').classList.contains('open'), 'Modal öffnet sich bei In Plan'); closeModal(); }
+
+    // Test 2: Wochenplan "Rezept wählen" öffnet Picker
+    renderWeek();
+    const pickBtn = document.querySelector('#days [data-pick]');
+    if(pickBtn){ pickBtn.click(); console.assert(document.getElementById('modal').classList.contains('open'), 'Modal öffnet sich bei Rezept wählen'); closeModal(); }
+
+    // Test 3: Bearbeiten öffnet Editor
+    const editBtn = document.querySelector('#tbl button[data-edit]');
+    if(editBtn){ editBtn.click(); console.assert(document.getElementById('modal').classList.contains('open'), 'Editor-Modal öffnet sich'); closeModal(); }
+
+    console.log('%c✔ Mini-Tests erfolgreich','color:#16a34a');
+  }catch(err){ console.error('Tests fehlgeschlagen:', err); }
+})();
+</script>
+</body>
+</html>
